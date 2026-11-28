@@ -94,7 +94,16 @@ def test_compare_two_groups(env_dirs, small_config: RunConfig, tmp_path: Path) -
     assert pct.percentile.between(0, 100).all()
     scores = pd.read_parquet(out / "cell_scores.parquet")
     assert "p_E__W_vs_E" in scores and scores.cell_id.is_unique
+    mix = pd.read_csv(out / "cluster_mix.csv")
+    assert set(mix.k) == {2, 3}
+    assert (mix.n_W + mix.n_E == mix.n_cells).all()
+    assert (mix.mix_W + mix.mix_E).to_numpy() == pytest.approx(1.0)
+    assert mix.mix_deviation.between(0, 1).all()
+    for k, d in mix.groupby("k"):
+        assert d.cluster.is_unique and set(d.cluster) == set(shares[shares.k == k].cluster)
+        assert (d.expected_W.iloc[0] * d.n_cells.sum()) == pytest.approx(d.n_W.sum())
     for name in (
+        "cluster_mix_k3.png",
         "shares_k3.png",
         "divergence_vs_k.png",
         "reference.png",
@@ -102,3 +111,24 @@ def test_compare_two_groups(env_dirs, small_config: RunConfig, tmp_path: Path) -
         "coverage_map.png",
     ):
         assert (out / name).stat().st_size > 1000
+
+
+def test_cluster_mix_by_hand() -> None:
+    """Two groups of 30 and 70 cells; cluster 0 all A, cluster 1 proportional."""
+    from tessera_nordic.pipeline.compare import cluster_mix
+
+    shares = pd.DataFrame(
+        {
+            "k": [2, 2, 2, 2],
+            "cluster": [0, 0, 1, 1],
+            "group": ["A", "B", "A", "B"],
+            "n_cells": [20, 0, 10, 70],
+        }
+    )
+    mix = cluster_mix(shares, ["A", "B"]).set_index("cluster")
+    assert mix.loc[0, "mix_A"] == pytest.approx(1.0)
+    assert mix.loc[0, "expected_A"] == pytest.approx(0.3)
+    assert mix.loc[0, "mix_deviation"] == pytest.approx(0.7)
+    assert mix.loc[0, "majority"] == "A"
+    assert mix.loc[1, "mix_A"] == pytest.approx(0.125)
+    assert mix.loc[1, "lift_B"] == pytest.approx(0.875 / 0.7)

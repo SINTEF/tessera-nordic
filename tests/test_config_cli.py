@@ -19,7 +19,7 @@ CONFIGS = sorted((Path(__file__).parents[1] / "configs").glob("*.yaml"))
 def test_shipped_configs_validate(path: Path) -> None:
     cfg = load_config(path)
     assert cfg.run_name == path.stem
-    assert cfg.year == 2024
+    assert cfg.year == (2025 if path.stem.endswith("_2025") else 2024)
     assert cfg.grid.crs == "EPSG:3035"
 
 

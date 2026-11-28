@@ -41,7 +41,7 @@ flowchart LR
 | 3 cluster | `tessera-nordic cluster CONFIG` | `cluster/preprocess.joblib`, `model_k<k>.joblib`, `labels.parquet`, `pca_explained_variance.csv` |
 | 4 evaluate | `tessera-nordic evaluate CONFIG` | `evaluate/metrics.csv`, `metrics_vs_k.png`, `pca_explained_variance.png` |
 | 5 map | `tessera-nordic map CONFIG` | `map/clusters_k<k>.tif` (COG), `map/clusters_k<k>.png` |
-| 6 compare | `tessera-nordic compare CONFIG` | `compare/summary.csv` (JSD, overlap, within-country baselines, shared/country-specific clusters per k), `cluster_shares.csv`, `distribution_summary.csv` + `reference_percentiles.csv` (embedding-space tests vs pseudo-country splits), plots |
+| 6 compare | `tessera-nordic compare CONFIG` | `compare/summary.csv` (JSD, overlap, within-country baselines, shared/country-specific clusters per k), `cluster_shares.csv`, `cluster_mix.csv` + `cluster_mix_k<k>.png` (each cluster's country mix vs the mix expected from the countries' sizes), `distribution_summary.csv` + `reference_percentiles.csv` (embedding-space tests vs pseudo-country splits), plots |
 | all | `tessera-nordic run CONFIG` | all of the above in one run directory (compare only if configured) |
 | plan | `tessera-nordic plan CONFIG` | tile count and volume estimate, no download |
 

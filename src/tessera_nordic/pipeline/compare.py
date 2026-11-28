@@ -11,7 +11,12 @@ distributions over those clusters:
   at the same sample size, the JSD between a random half of each group
   (``jsd_between_halves``). Finite-sample JSD is biased upwards, so compare these two
   with each other rather than with the full-sample ``jsd``;
-- which clusters are shared and which are specific to one group.
+- which clusters are shared and which are specific to one group;
+- each cluster's *country mix* (``cluster_mix.csv``, ``cluster_mix_k<k>.png``): which
+  share of the cluster's cells lies in each group, next to the share expected if the
+  cluster were spread over the groups in proportion to their size. ``mix_deviation``
+  (0 = mixed exactly like the whole area; at most 1 minus the expected share of the
+  group that holds all of the cluster's cells) summarises how far each cluster is from that.
 
 Independently of the clustering, :mod:`tessera_nordic.pipeline.distribution` compares
 the groups directly in embedding space (classifier two-sample test, energy distance,
@@ -52,7 +57,7 @@ from tessera_nordic.pipeline.cluster import (
 from tessera_nordic.pipeline.distribution import Space, run_distribution
 from tessera_nordic.twosample import energy_distance, jsd, overlap
 
-__all__ = ["energy_distance", "jsd", "overlap", "run_compare"]
+__all__ = ["cluster_mix", "energy_distance", "jsd", "overlap", "run_compare"]
 
 log = logging.getLogger(__name__)
 
@@ -239,6 +244,69 @@ def plot_shares(shares: pd.DataFrame, k: int, path: Path, dpi: int) -> None:
     plt.close(fig)
 
 
+def cluster_mix(shares: pd.DataFrame, names: list[str]) -> pd.DataFrame:
+    """Each cluster's composition by group, from the ``cluster_shares.csv`` table.
+
+    Args:
+        shares: Rows ``k, cluster, group, n_cells`` (one per k, cluster and group).
+        names: Groups, in display order.
+
+    Returns:
+        One row per k and cluster: ``n_cells``, ``n_<g>``, ``mix_<g>`` (share of the
+        cluster's cells in group g), ``expected_<g>`` (g's share of all cells at that k),
+        ``lift_<g>`` (mix / expected; 1 = proportional), ``majority`` and
+        ``mix_deviation`` (total variation distance between the cluster's mix and the
+        expected mix).
+    """
+    wide = shares.pivot_table(
+        index=["k", "cluster"], columns="group", values="n_cells", aggfunc="sum", fill_value=0
+    ).reindex(columns=names, fill_value=0)
+    totals = wide.groupby(level="k").transform("sum")
+    expected = totals.div(totals.sum(axis=1), axis=0)
+    n = wide.sum(axis=1)
+    mix = wide.div(n.where(n > 0), axis=0)
+    out = pd.DataFrame({"n_cells": n})
+    for g in names:
+        out[f"n_{g}"] = wide[g]
+    for g in names:
+        out[f"mix_{g}"] = mix[g]
+        out[f"expected_{g}"] = expected[g]
+        out[f"lift_{g}"] = mix[g] / expected[g]
+    out["majority"] = mix.idxmax(axis=1)
+    out["mix_deviation"] = 0.5 * (mix - expected).abs().sum(axis=1)
+    return out.reset_index()
+
+
+def plot_cluster_mix(mix: pd.DataFrame, names: list[str], k: int, path: Path, dpi: int) -> None:
+    """100% stacked bars: each cluster's cells by group, against the expected mix."""
+    d = mix[mix.k == k].sort_values(f"mix_{names[0]}", ascending=False)
+    fig, ax = plt.subplots(figsize=(7.5, max(2.5, 0.32 * len(d) + 1.4)), constrained_layout=True)
+    pos = np.arange(len(d))
+    left = np.zeros(len(d))
+    for g in names:
+        ax.barh(pos, d[f"mix_{g}"], left=left, height=0.75, label=g)
+        left += d[f"mix_{g}"].to_numpy()
+    # Expected boundaries between groups: where the bars would split if every cluster
+    # were spread over the groups in proportion to their size.
+    for b in np.cumsum([d[f"expected_{g}"].iloc[0] for g in names])[:-1]:
+        ax.axvline(b, color="k", ls="--", lw=1)
+    for i, n in enumerate(d.n_cells):
+        ax.text(1.01, i, f"{int(n):,}", va="center", fontsize=7, transform=ax.get_yaxis_transform())
+    ax.set_yticks(pos, [str(c) for c in d.cluster])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1)
+    ax.set_xlabel("share of the cluster's cells")
+    ax.set_ylabel("cluster")
+    ax.set_title(
+        f"Country mix of each cluster, k={k} (dashed: mix expected from the groups' sizes; "
+        "right: cells)",
+        fontsize=9,
+    )
+    fig.legend(loc="outside lower center", ncols=len(names), frameon=False)
+    fig.savefig(path, dpi=dpi, bbox_inches="tight", pad_inches=0.1)
+    plt.close(fig)
+
+
 def plot_divergence(summary: pd.DataFrame, path: Path, dpi: int) -> None:
     """JSD between groups vs k, next to the within-group baselines."""
     fig, ax = plt.subplots(figsize=(6, 3.8), constrained_layout=True)
@@ -312,6 +380,15 @@ def run_compare(config: RunConfig, run_dir: Path) -> Path:
         plot_shares(shares, k, out / f"shares_k{k}.png", config.map.dpi)
     shares_df = pd.concat(all_shares, ignore_index=True)
     shares_df.to_csv(out / "cluster_shares.csv", index=False)
+    names = _ordered(cfg, set(shares_df.group))
+    mix = cluster_mix(shares_df, names)
+    mix.to_csv(out / "cluster_mix.csv", index=False)
+    for k in sorted(mix.k.unique()):
+        plot_cluster_mix(mix, names, int(k), out / f"cluster_mix_k{k}.png", config.map.dpi)
+    log.info(
+        "Cluster mix: median deviation from the expected mix per k: %s",
+        mix.groupby("k").mix_deviation.median().round(3).to_dict(),
+    )
     summary = pd.DataFrame(all_pairs)
     path = out / "summary.csv"
     summary.to_csv(path, index=False)
