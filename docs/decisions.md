@@ -298,3 +298,40 @@ Water was not what made the countries differ: water is a landscape type both sha
 so removing it makes them slightly *more* different. The conclusions above stand:
 the countries are clearly distinguishable, but less than most pairs of regions cut
 by an arbitrary straight line.
+
+### Result of the full run (2026-11-28, land only)
+
+All 15 863 tiles, 0 failed, on ds01 (Slurm, 16 workers, 649.9 min end to end:
+aggregate 9.3 h at ~26 tiles/min, merge 10 min, compare 73 min). 873 377 cells were
+merged; the water filter dropped 184 861 of them, and 5 170 had their centre outside
+the area, leaving **680 035 cells (NO 288 264, SE 391 771)**.
+
+| Statistic | NO vs SE | Halves of one country (NO / SE) | Pooled line splits: median (range) | Percentile of NO vs SE: pooled / within NO / within SE |
+|---|---|---|---|---|
+| C2ST AUC | 0.974 | 0.492 / 0.479 | 0.987 (0.96–0.99) | 25 / 17 / 29 |
+| TV lower bound | 0.82 | 0.03 / 0.02 | — | 25 / 17 / 25 |
+| Energy distance | 0.115 | 0.011 / 0.002 | 0.146 (0.04–0.26) | 38 / 100 / 17 |
+| Sliced Wasserstein | 0.053 | 0.017 / 0.007 | 0.059 (0.03–0.08) | 33 / 96 / 17 |
+| Uncovered NO / SE | 0.67 / 0.73 | 0.08–0.10 / 0.05–0.07 | 0.76 / 0.75 | 29–42 / 21–42 / 29–33 |
+| JSD, k=8 (95% CI) | 0.176 (0.13–0.23) | 0.006 / 0.008 | 0.243 (0.03–0.40) | 33 / 100 / 12 |
+
+Reading:
+
+- The full run confirms the 5% sample: every statistic is within the sample's
+  uncertainty (AUC 0.966 → 0.974, energy 0.135 → 0.115, SWD 0.059 → 0.053, JSD k=8
+  0.217 → 0.176), and the percentiles against the pooled line splits barely move
+  (21–46 → 25–42). The sample was representative.
+- The two countries are clearly different distributions: a classifier tells them apart
+  with AUC 0.97, at least 82% of the probability mass does not overlap, and about
+  two-thirds of each country's cells have no close counterpart in the other.
+- That is typical for any two contiguous regions here. Against arbitrary straight-line
+  splits of the pooled area, the national border sits at the 25th–42nd percentile:
+  it separates the landscape *less* than most lines.
+- The asymmetry is sharper at full coverage. Norway vs Sweden is larger than every
+  split of Norway into halves on energy, MMD, SWD and cluster shares (96th–100th
+  percentile), but smaller than most splits of Sweden (12th–17th). Norway is
+  internally more homogeneous than Sweden; a plausible reason is that Sweden spans a
+  longer gradient, from farmland in the south to boreal forest and mountains in the north.
+- Clustering (k = 5–20): stability ARI is highest at k=8 (0.67 ± 0.13); silhouette is
+  low throughout (0.13–0.21), i.e. the landscape is a continuum rather than discrete
+  types. All 8 clusters at k=8 occur in both countries.

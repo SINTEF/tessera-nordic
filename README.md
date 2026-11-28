@@ -164,10 +164,13 @@ Maps: `c2st_map.png` (how Swedish-looking each cell is, out of fold) and
 `coverage_map.png` (cells without a counterpart in the other country);
 `coverage_by_cluster.csv` lists which clusters those cells belong to.
 
-On the 5% sample, with or without water cells, Norway and Sweden are clearly
-distinguishable (classifier AUC 0.96–0.97), but no more so than two regions on either
-side of a random straight line through Fennoscandia: the real pair sits at the
-20th–45th percentile of the line splits. Details in
+On the full run (680 035 land cells, water filter on), Norway and Sweden are clearly
+distinguishable (classifier AUC 0.97; about two-thirds of cells have no close
+counterpart across the border), but no more so than two regions on either side of a
+random straight line through Fennoscandia: the real pair sits at the 25th–42nd
+percentile of the line splits. Norway is internally more uniform than Sweden: Norway
+vs Sweden exceeds every split of Norway into halves, but most splits of Sweden exceed
+it. The 5% sample gave the same picture (AUC 0.96–0.97, 20th–45th percentile). Details in
 [docs/decisions.md](docs/decisions.md#6-comparing-the-two-countries-distributions).
 
 `configs/sample.yaml` runs this on a seeded random 5% of all tiles, which is enough to
@@ -222,10 +225,10 @@ tile, measured).
 | smoke (measured) | 4 | ~1 GB | 230 | 1.2 MB | 51 s end to end, 2 workers |
 | pilot (measured) | 80 | ~20 GB | 4 480 | 24 MB | 6.5 min end to end, 4 workers (~12 tiles/min) |
 | sample, 5% of NO + SE (measured) | 793 | ~0.2 TB | 48 992; 37 984 after the water filter | ~240 MB | 55 min aggregate on a laptop, 8 workers (~14.6 tiles/min); compare 15–33 min |
-| full (NO + SE) | 15 863 (`make plan-full`) | ~4 TB | ~0.98 M; ~0.76 M after the water filter (×20 the sample) | ~5 GB | laptop: ~15 h at the measured 17 tiles/min (12 workers, ~70 MB/s) |
+| full, NO + SE (measured) | 15 863 | ~4 TB | 873 377; 680 035 after the water filter and area clip | 4.7 GB TESSERA + 0.3 GB WorldCover | ds01 (16 workers, 1 Gbit/s): 9.3 h aggregate at ~26 tiles/min, 10.8 h end to end (compare 73 min); laptop estimate ~15 h aggregate |
 
-The full-run tile count comes from `make plan-full` with the GISCO boundary (an upper
-bound: open-sea tiles carry no data); the full-run cell counts scale the sample by 20.
+The full-run tile count comes from `make plan-full` with the GISCO boundary (open-sea
+tiles carry no data). Outputs of the full run take about 0.8 GB.
 Throughput is set by bandwidth: 17 tiles/min × 260 MB ≈ 70 MB/s (~600 Mbit/s).
 
 **Memory:** each worker holds one quantised tile plus working arrays, about
