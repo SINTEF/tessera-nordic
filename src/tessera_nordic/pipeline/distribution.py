@@ -298,6 +298,12 @@ def plot_reference(
     plt.close(fig)
 
 
+def _map_axes(ax: Any) -> None:
+    ax.set_aspect("equal")
+    ax.set_xlabel("Easting (km)")
+    ax.set_ylabel("Northing (km)")
+
+
 def plot_maps(
     sp: Space, a: str, b: str, detail: dict[str, Any], path_c2st: Path, path_cov: Path, dpi: int
 ) -> None:
@@ -309,29 +315,40 @@ def plot_maps(
     )
     plt.colorbar(sc, ax=ax, shrink=0.6, label=f"out-of-fold P({b})")
     ax.set_title(f"Classifier two-sample test: how {b}-like each cell looks", fontsize=10)
-    ax.set_aspect("equal")
-    ax.set_xlabel("km (grid CRS)")
-    fig.savefig(path_c2st, dpi=dpi)
+    _map_axes(ax)
+    fig.savefig(path_c2st, dpi=dpi, bbox_inches="tight", pad_inches=0.1)
     plt.close(fig)
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 7), constrained_layout=True)
-    for ax, (g, other, ci, cov) in zip(
-        axes,
-        [
-            (a, b, detail["cov_idx_a"], detail["cov_a"]),
-            (b, a, detail["cov_idx_b"], detail["cov_b"]),
-        ],
-        strict=True,
-    ):
-        ax.scatter(sp.x[ci] / 1000, sp.y[ci] / 1000, s=1, color="0.8")
+    # Shared axes: both panels on the same scale, so the groups' sizes compare directly.
+    fig, axes = plt.subplots(
+        1, 2, figsize=(11, 7.5), sharex=True, sharey=True, constrained_layout=True
+    )
+    panels = [
+        (a, b, detail["cov_idx_a"], detail["cov_a"]),
+        (b, a, detail["cov_idx_b"], detail["cov_b"]),
+    ]
+    for ax, (g, other, ci, cov) in zip(axes, panels, strict=True):
         unc = ci[~cov]
-        ax.scatter(sp.x[unc] / 1000, sp.y[unc] / 1000, s=2, color="C3")
+        ax.scatter(sp.x[ci] / 1000, sp.y[ci] / 1000, s=1, color="0.8", rasterized=True)
+        ax.scatter(sp.x[unc] / 1000, sp.y[unc] / 1000, s=2, color="C3", rasterized=True)
         ax.set_title(
-            f"{g} cells without a counterpart in {other}: {100 * (1 - cov.mean()):.1f}%",
+            f"{g}: {100 * (1 - cov.mean()):.1f}% of {len(ci):,} sampled cells "
+            f"without a counterpart in {other}",
             fontsize=10,
         )
-        ax.set_aspect("equal")
-    fig.savefig(path_cov, dpi=dpi)
+        _map_axes(ax)
+    axes[1].set_ylabel("")
+    handles = [
+        plt.Line2D([], [], ls="", marker="o", ms=5, color="C3", label="no counterpart"),
+        plt.Line2D([], [], ls="", marker="o", ms=5, color="0.8", label="has a counterpart"),
+    ]
+    fig.legend(handles=handles, loc="outside lower center", ncols=2, frameon=False)
+    fig.suptitle(
+        f"k-NN coverage (k={sp.cfg.coverage_k}): does the other group have a cell as similar "
+        "as the cell's k-th most similar cell in its own group, outside its own spatial block?",
+        fontsize=10,
+    )
+    fig.savefig(path_cov, dpi=dpi, bbox_inches="tight", pad_inches=0.1)
     plt.close(fig)
 
 
