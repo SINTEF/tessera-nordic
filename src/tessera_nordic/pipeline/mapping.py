@@ -109,7 +109,9 @@ def write_quicklook(arr: np.ndarray, transform, k: int, title: str, path: Path, 
         fontsize=7,
         ncols=1 + k // 20,
     )
-    fig.savefig(path, dpi=dpi)
+    # The legend sits outside the axes and a tall, fixed-aspect map leaves the layout
+    # engine too little width, so crop to everything drawn rather than to the figure.
+    fig.savefig(path, dpi=dpi, bbox_inches="tight", pad_inches=0.1)
     plt.close(fig)
 
 
