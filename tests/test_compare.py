@@ -132,3 +132,51 @@ def test_cluster_mix_by_hand() -> None:
     assert mix.loc[0, "majority"] == "A"
     assert mix.loc[1, "mix_A"] == pytest.approx(0.125)
     assert mix.loc[1, "lift_B"] == pytest.approx(0.875 / 0.7)
+
+
+def test_compare_three_groups_without_reference_splits(
+    env_dirs, small_config: RunConfig, tmp_path: Path
+) -> None:
+    """More than two groups, with the straight-line reference splits turned off."""
+    gpkg = tmp_path / "groups.gpkg"
+    gpd.GeoDataFrame(
+        {"name": ["W", "M", "E"]},
+        geometry=[
+            box(10.0, 63.0, 10.37, 64.0),
+            box(10.37, 63.0, 10.44, 64.0),
+            box(10.44, 63.0, 11.0, 64.0),
+        ],
+        crs="EPSG:4326",
+    ).to_file(gpkg)
+    config = RunConfig.model_validate(
+        small_config.model_dump()
+        | {
+            "compare": {
+                "groups": {"path": str(gpkg), "column": "name", "values": ["W", "M", "E"]},
+                "block_size": 3000,
+                "n_bootstrap": 50,
+                "energy_sample": 150,
+                "mmd_sample": 100,
+                "n_projections": 10,
+                "c2st_model": "logistic",
+                "n_folds": 3,
+                "coverage_sample": 200,
+                "within_reps": 1,
+                "region_angles": 0,
+            }
+        }
+    )
+    run_dir = paths.new_run_dir(config.run_name)
+    run_aggregate(config, run_dir, sources=[make_source(config, FakeReader())])
+    run_merge(config, run_dir)
+    run_cluster(config, run_dir)
+    summary = pd.read_csv(run_compare(config, run_dir))
+    assert len(summary) == 3 * 2  # three pairs, two k values
+
+    out = run_dir / "compare"
+    mix = pd.read_csv(out / "cluster_mix.csv")
+    assert (mix.n_W + mix.n_M + mix.n_E == mix.n_cells).all()
+    assert (mix.mix_W + mix.mix_M + mix.mix_E).to_numpy() == pytest.approx(1.0)
+    dist = pd.read_csv(out / "distribution_summary.csv").set_index("comparison")
+    assert {"W vs M", "W vs E", "M vs E"} <= set(dist.index)
+    assert (out / "cluster_mix_k3.png").stat().st_size > 1000
