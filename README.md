@@ -164,14 +164,26 @@ Maps: `c2st_map.png` (how Swedish-looking each cell is, out of fold) and
 `coverage_map.png` (cells without a counterpart in the other country);
 `coverage_by_cluster.csv` lists which clusters those cells belong to.
 
-On the full run (680 035 land cells, water filter on), Norway and Sweden are clearly
+On the full 2024 run (680 035 land cells, water filter on), Norway and Sweden are clearly
 distinguishable (classifier AUC 0.97; about two-thirds of cells have no close
 counterpart across the border), but no more so than two regions on either side of a
 random straight line through Fennoscandia: the real pair sits at the 25th–42nd
-percentile of the line splits. Norway is internally more uniform than Sweden: Norway
-vs Sweden exceeds every split of Norway into halves, but most splits of Sweden exceed
-it. The 5% sample gave the same picture (AUC 0.96–0.97, 20th–45th percentile). Details in
-[docs/decisions.md](docs/decisions.md#6-comparing-the-two-countries-distributions).
+percentile of the line splits. The 5% sample gave the same picture (AUC 0.96–0.97,
+20th–45th percentile).
+
+The 2025 run reproduces this (AUC 0.96, 12th–33rd percentile). Every one of the 8
+clusters at k=8 contains both countries, but most lean clearly to one of them
+(`cluster_mix.csv`). In 2024 Norway looked internally more uniform than Sweden; that
+asymmetry is gone in 2025, so it is not a stable property.
+
+Clustering Norway, Sweden, Germany and Italy together (2025,
+`configs/no_se_de_it_2025.yaml`) puts Norway and Sweden in shared clusters. Germany
+and Italy each form clusters of their own: two clusters are 96–97% Italian. Every pair
+other than Norway–Sweden is separated almost perfectly (AUC ≥ 0.999). Ordered by
+energy distance, the pairs follow a gradient: NO–SE 0.12, DE–IT 0.23, SE–DE 0.27,
+NO–DE 0.29, NO–IT 0.31, SE–IT 0.37. Italy is barely further from Norway than Germany
+is. Details in
+[docs/decisions.md](docs/decisions.md#8-2025-runs-norway-vs-sweden-again-then-four-countries).
 
 `configs/sample.yaml` runs this on a seeded random 5% of all tiles, which is enough to
 estimate each country's distribution. `configs/full.yaml` runs it on everything.
@@ -186,9 +198,11 @@ shipped configs are:
 | [`configs/smoke.yaml`](configs/smoke.yaml) | 2 × 2 tiles around Trondheim | quick end-to-end check |
 | [`configs/pilot.yaml`](configs/pilot.yaml) | lon 10–12, lat 63.2–63.6: Trøndelag coast → mountains → Jämtland border | first analysis; comments show how to widen it east into Jämtland |
 | [`configs/sample.yaml`](configs/sample.yaml) | seeded random 5% of the Norway + Sweden tiles | country-scale distribution comparison at ~1/20 of the cost |
-| [`configs/full.yaml`](configs/full.yaml) | mainland Norway + Sweden from a boundary polygon | full study |
+| [`configs/full.yaml`](configs/full.yaml) | mainland Norway + Sweden from a boundary polygon | full study, 2024 |
+| [`configs/full_2025.yaml`](configs/full_2025.yaml) | as `full.yaml` | full study, 2025 (the latest year) |
+| [`configs/no_se_de_it_2025.yaml`](configs/no_se_de_it_2025.yaml) | Norway, Sweden, Germany, Italy | four countries clustered together, 2025; reference line splits off |
 
-Every config sets the run name, area, year (2024), embedding version and variant, grid
+Every config sets the run name, area, year (2024, or 2025 for `*_2025`; compare countries only within one year), embedding version and variant, grid
 CRS and cell size, minimum pixel count, workers, `keep_raw`, PCA settings, clustering
 settings (`k` can be a single value or a sweep) and the seed.
 
@@ -226,6 +240,8 @@ tile, measured).
 | pilot (measured) | 80 | ~20 GB | 4 480 | 24 MB | 6.5 min end to end, 4 workers (~12 tiles/min) |
 | sample, 5% of NO + SE (measured) | 793 | ~0.2 TB | 48 992; 37 984 after the water filter | ~240 MB | 55 min aggregate on a laptop, 8 workers (~14.6 tiles/min); compare 15–33 min |
 | full, NO + SE (measured) | 15 863 | ~4 TB | 873 377; 680 035 after the water filter and area clip | 4.7 GB TESSERA + 0.3 GB WorldCover | ds01 (16 workers, 1 Gbit/s): 9.3 h aggregate at ~26 tiles/min, 10.8 h end to end (compare 73 min); laptop estimate ~15 h aggregate |
+| full 2025, NO + SE (measured) | 15 863 | ~4 TB | 870 076; 680 045 after the water filter and area clip | (2025 cache key) | ds01: 10.2 h aggregate at ~26 tiles/min, 13.3 h end to end (compare 2.8 h) |
+| NO + SE + DE + IT, 2025 (measured) | 24 626, of which 8 746 new | ~2.3 TB new | 1 604 904; 1 324 872 after the water filter and area clip | shares the 2025 cache | ds01: 7.1 h aggregate at ~21 tiles/min, 11.2 h end to end (compare 3.5 h) |
 
 The full-run tile count comes from `make plan-full` with the GISCO boundary (open-sea
 tiles carry no data). Outputs of the full run take about 0.8 GB.

@@ -335,3 +335,159 @@ Reading:
 - Clustering (k = 5–20): stability ARI is highest at k=8 (0.67 ± 0.13); silhouette is
   low throughout (0.13–0.21), i.e. the landscape is a continuum rather than discrete
   types. All 8 clusters at k=8 occur in both countries.
+
+## 8. 2025 runs: Norway vs Sweden again, then four countries
+
+The question is whether cells of different countries end up in the same clusters when
+the countries are clustered together, in proportion to each country's size. A
+shared border is not required. The 2025 runs answer it with the latest year available.
+
+### Why 2025, and why one year per comparison
+
+2025 is the latest year in the Zarr store. A probe of 49 tiles (2026-11-28) found the
+same coverage and valid pixels as 2024, but the embeddings move between years:
+
+- The year-to-year change of a cell is about 0.55× the spread between the two
+  countries.
+- A global shift explains only 10% of that change.
+- A cell's nearest neighbour in the other year is the same cell only 42% of the time,
+  and a cell of the same tile 83% of the time.
+
+So countries are compared only within one year, and every 2025 comparison uses 2025
+tiles for every country.
+
+### Cluster mix (stage 6)
+
+`compare/cluster_mix.csv` lists, for every k and cluster:
+
+- the number of cells from each country;
+- the mix (each country's share of the cluster);
+- the expected mix (each country's share of all cells);
+- the lift (mix divided by expected);
+- `mix_deviation`, the total variation distance between the mix and the expected mix.
+
+0 means the cluster is mixed exactly like the whole area. 1 − (expected share of the
+majority country) means one country only. `cluster_mix_k<k>.png` draws the mixes as
+100% bars, with the expected boundaries dashed.
+
+### Result: Norway vs Sweden, 2025 (2026-11-29, `configs/full_2025.yaml`)
+
+All 15 863 tiles; 15 831 downloaded and 32 reused from the cache, 0 failed. Runtime on
+ds01 was 797 min end to end:
+
+- aggregate 10.2 h at ~26 tiles/min;
+- merge 12 min;
+- compare 2.8 h.
+
+Of 870 076 merged cells, the water filter dropped 184 861 and 5 170 had their centre
+outside the area. That leaves **680 045 cells (NO 288 274, SE 391 771)**, almost the
+same as 2024.
+
+| Statistic | 2024 | 2025 | Halves of one country, 2025 (NO / SE) | Percentile of NO vs SE, 2025: pooled / within NO / within SE |
+|---|---|---|---|---|
+| C2ST AUC | 0.974 | 0.964 | 0.500 / 0.453 | 12 / 12 / 25 |
+| TV lower bound | 0.82 | 0.80 | 0.05 / 0.06 | 12 / 12 / 25 |
+| Energy distance | 0.115 | 0.122 | 0.011 / 0.003 | 33 / 17 / 17 |
+| Sliced Wasserstein | 0.053 | 0.056 | 0.017 / 0.008 | 33 / 21 / 17 |
+| Uncovered NO / SE | 0.67 / 0.73 | 0.60 / 0.70 | 0.08–0.10 / 0.06–0.07 | 12–25 / 0–25 / 17–25 |
+| JSD, k=8 (95% CI) | 0.176 (0.13–0.23) | 0.182 (0.13–0.24) | 0.015 / 0.008 | 29 / 62 / 12 |
+
+Cluster mix at k=8, 2025. Norway's expected share is 42%. Norway's share of each
+cluster is 85, 73, 70, 42, 35, 24, 22 and 18%. All 8 clusters contain both countries,
+and 8 of 8 hold at least 1% of each country's cells. The median `mix_deviation` is
+0.21–0.26 for k = 5–20 (2024: 0.21–0.29).
+
+Stability ARI is 0.49–0.60, highest at k=5 (0.60) and k=8 (0.59). Silhouette is
+0.14–0.20.
+
+Reading:
+
+- 2025 reproduces 2024. Every statistic moves by less than its uncertainty, and the
+  national border still sits at the 12th–33rd percentile of the straight-line splits
+  of the pooled area. It separates the landscape less than most lines do.
+- The two countries share every cluster type, but in different proportions: most
+  clusters lean clearly to one country. They are similar distributions, not the same
+  one.
+- One 2024 finding does **not** hold in 2025: that Norway is internally more uniform
+  than Sweden. Splits of Norway into halves became more different:
+  - median energy 0.099 → 0.156;
+  - maximum energy 0.115 → 0.175.
+  
+  Norway vs Sweden stayed at 0.115 → 0.122, so its percentile within Norway fell from
+  96–100 to 17–21 (energy, SWD). The asymmetry depends on the year and should not be
+  reported as a property of the landscape.
+
+### Result: Norway, Sweden, Germany and Italy, 2025 (2026-11-29, `configs/no_se_de_it_2025.yaml`)
+
+The four countries were clustered together (k = 5, 8, 12, 16, 20 and 30). All six pairs
+were compared on those shared clusters and with the cluster-free statistics. The
+straight-line reference splits are off (`region_angles: 0`), because they assume two
+adjacent countries. The block halves of each country remain the noise baseline.
+
+Run details:
+
+- 24 626 tiles; 8 746 downloaded (Germany and Italy) and 15 880 reused from the
+  Norway–Sweden 2025 cache, 0 failed.
+- Runtime on ds01 was 670 min end to end:
+  - aggregate 7.1 h at ~21 tiles/min;
+  - merge 20 min;
+  - evaluate 14 min;
+  - compare 3.5 h.
+- Of 1 604 904 merged cells, the water filter dropped 249 051 and 30 981 had their
+  centre outside the area.
+- That leaves **1 324 872 cells: NO 288 274, SE 391 771, DE 349 861, IT 294 966.**
+
+| Pair | C2ST AUC | TV lower bound | Energy | SWD | Uncovered a / b | JSD k=8 (95% CI) | Overlap k=8 | Clusters shared, k=8 |
+|---|---|---|---|---|---|---|---|---|
+| NO vs SE | 0.960 | 0.78 | 0.120 | 0.054 | 0.58 / 0.68 | 0.148 (0.10–0.21) | 0.60 | 5 of 8 |
+| DE vs IT | 1.000 | 0.99 | 0.232 | 0.075 | 0.97 / 0.96 | 0.643 (0.60–0.69) | 0.15 | 4 |
+| SE vs DE | 0.999 | 0.98 | 0.272 | 0.079 | 0.96 / 0.93 | 0.603 (0.56–0.65) | 0.20 | 3 |
+| NO vs DE | 1.000 | 1.00 | 0.293 | 0.091 | 0.99 / 0.99 | 0.786 (0.75–0.82) | 0.12 | 2 |
+| NO vs IT | 1.000 | 1.00 | 0.306 | 0.097 | 1.00 / 1.00 | 0.793 (0.74–0.84) | 0.10 | 4 |
+| SE vs IT | 1.000 | 1.00 | 0.369 | 0.100 | 1.00 / 1.00 | 0.755 (0.71–0.80) | 0.13 | 5 |
+| Halves of one country (NO / SE / DE / IT) | 0.47–0.50 | 0.02–0.06 | 0.001–0.011 | 0.006–0.017 | 0.05–0.11 | 0.001–0.011 | — | — |
+
+"Clusters shared" counts clusters that hold at least 1% of both countries' cells.
+
+Cluster mix at k=8. The expected shares are NO 22%, SE 30%, DE 26% and IT 22%.
+
+| Cluster | NO | SE | DE | IT | `mix_deviation` |
+|---|---|---|---|---|---|
+| 3 | **73%** | 25% | 0% | 3% | 0.51 |
+| 1 | 47% | 48% | 1% | 4% | 0.44 |
+| 7 | 26% | **74%** | 0% | 1% | 0.48 |
+| 0 | 14% | **62%** | 22% | 3% | 0.32 |
+| 6 | 6% | 15% | **73%** | 6% | 0.47 |
+| 2 | 1% | 7% | **83%** | 9% | 0.56 |
+| 5 | 0% | 0% | 3% | **97%** | 0.75 |
+| 4 | 0% | 0% | 4% | **96%** | 0.74 |
+
+The median `mix_deviation` is 0.48–0.55 for every k, against 0.21–0.26 for Norway and
+Sweden alone. Stability ARI is 0.95 at k=5, then 0.55–0.64. Silhouette is 0.15–0.22.
+
+Reading:
+
+- Norway and Sweden share clusters; Germany and Italy each form clusters of their own.
+  Norwegian cells fall almost only into four clusters shared with Sweden, and cluster 1
+  is half Norwegian, half Swedish. Two clusters are 96–97% Italian, two are 73–83%
+  German.
+- Every pair other than Norway–Sweden is separated almost perfectly. A classifier
+  reaches AUC ≥ 0.999, at least 98% of the probability mass does not overlap, and
+  93–100% of cells have no close counterpart in the other country. The halves of one
+  country, by comparison, give AUC ≈ 0.5 and 5–11% of cells without a counterpart.
+- Ordered by energy distance, the pairs form a gradient that follows geography and
+  climate: NO–SE 0.12, DE–IT 0.23, SE–DE 0.27, NO–DE 0.29, NO–IT 0.31, SE–IT 0.37.
+  Sweden is the only Nordic country with some overlap with Germany (22% of cluster 0
+  is German).
+- The hypothesis that Italy is much more different from Norway is confirmed: 99.7% of
+  Norwegian cells have no close Italian counterpart. But Italy is only slightly further
+  from Norway than Germany is:
+  - energy 0.31 vs 0.29;
+  - SWD 0.097 vs 0.091;
+  - the cluster JSDs overlap at every k.
+  
+  Both are 2.4–2.6 times as far from Norway as Sweden is.
+- Adding Germany and Italy reshapes the clusters, so Norway–Sweden in this run (JSD k=8
+  0.148) is not identical to the two-country run (0.182). The cluster-free statistics
+  agree to within 0.005 (AUC 0.960 vs 0.964, energy 0.120 vs 0.122), as they should:
+  they do not depend on the clustering.
