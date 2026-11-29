@@ -240,8 +240,8 @@ tile, measured).
 | pilot (measured) | 80 | ~20 GB | 4 480 | 24 MB | 6.5 min end to end, 4 workers (~12 tiles/min) |
 | sample, 5% of NO + SE (measured) | 793 | ~0.2 TB | 48 992; 37 984 after the water filter | ~240 MB | 55 min aggregate on a laptop, 8 workers (~14.6 tiles/min); compare 15–33 min |
 | full, NO + SE (measured) | 15 863 | ~4 TB | 873 377; 680 035 after the water filter and area clip | 4.7 GB TESSERA + 0.3 GB WorldCover | ds01 (16 workers, 1 Gbit/s): 9.3 h aggregate at ~26 tiles/min, 10.8 h end to end (compare 73 min); laptop estimate ~15 h aggregate |
-| full 2025, NO + SE (measured) | 15 863 | ~4 TB | 870 076; 680 045 after the water filter and area clip | (2025 cache key) | ds01: 10.2 h aggregate at ~26 tiles/min, 13.3 h end to end (compare 2.8 h) |
-| NO + SE + DE + IT, 2025 (measured) | 24 626, of which 8 746 new | ~2.3 TB new | 1 604 904; 1 324 872 after the water filter and area clip | shares the 2025 cache | ds01: 7.1 h aggregate at ~21 tiles/min, 11.2 h end to end (compare 3.5 h) |
+| full 2025, NO + SE (measured) | 15 863 | ~4 TB | 873 377; 680 045 after the water filter and area clip | (2025 cache key) | ds01: 10.2 h aggregate at ~26 tiles/min, 13.3 h end to end (compare 2.8 h) |
+| NO + SE + DE + IT, 2025 (measured) | 24 626, of which 8 746 new | ~2.3 TB new | 1 611 831; 1 324 872 after the water filter and area clip | shares the 2025 cache | ds01: 7.1 h aggregate at ~21 tiles/min, 11.2 h end to end (compare 3.5 h) |
 
 The full-run tile count comes from `make plan-full` with the GISCO boundary (open-sea
 tiles carry no data). Outputs of the full run take about 0.8 GB.
