@@ -392,7 +392,8 @@ ds01 was 797 min end to end:
 - merge 12 min;
 - compare 2.8 h.
 
-Of 870 076 merged cells, the water filter dropped 184 861 and 5 170 had their centre
+873 377 cells were merged and 3 301 dropped for having fewer than 2 500 valid pixels.
+Of the remaining 870 076, the water filter dropped 184 861 and 5 170 had their centre
 outside the area. That leaves **680 045 cells (NO 288 274, SE 391 771)**, almost the
 same as 2024.
 
@@ -446,8 +447,9 @@ Run details:
   - merge 20 min;
   - evaluate 14 min;
   - compare 3.5 h.
-- Of 1 604 904 merged cells, the water filter dropped 249 051 and 30 981 had their
-  centre outside the area.
+- 1 611 831 cells were merged and 6 927 dropped for having fewer than 2 500 valid
+  pixels. Of the remaining 1 604 904, the water filter dropped 249 051 and 30 981 had
+  their centre outside the area.
 - That leaves **1 324 872 cells: NO 288 274, SE 391 771, DE 349 861, IT 294 966.**
 
 | Pair | C2ST AUC | TV lower bound | Energy | SWD | Uncovered a / b | JSD k=8 (95% CI) | Overlap k=8 | Clusters shared, k=8 |
