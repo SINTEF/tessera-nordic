@@ -220,6 +220,18 @@ configs and README.
   compare the JSD between a random half of each country with the JSD between two
   random halves of the *same* country, at the same sample size, because finite-sample
   JSD is biased upwards.
+- **Two halves baselines for the JSD.** The pipeline computes the JSD between halves
+  of one country in two places:
+  - `summary.csv` (`jsd_within_<g>_median`): the median over `n_bootstrap` random
+    half-splits of the 50 km blocks, from the bootstrap in `compare_clusters`;
+  - `distribution_summary.csv` (`jsd_k<k>` on the `within <g> (block halves)` rows):
+    `within_reps` half-splits, the same splits used for the AUC, energy, MMD, SWD and
+    coverage halves.
+  
+  The "Halves of one country" columns in the result tables below all use the second,
+  so every statistic in a column comes from the same splits. The two agree in size
+  (2024, k=8, NO / SE: 0.006 / 0.008 bootstrap vs 0.014 / 0.007 distribution) and are
+  10–30× below Norway vs Sweden.
 - **Sampling:** `aggregate.sample_fraction` draws a seeded random subset of tiles
   (reproducible and resumable). A 5% sample (~790 tiles) estimates each country's
   distribution at about 1/20 of the full run's download.
@@ -261,7 +273,7 @@ configs and README.
 | Energy distance | 0.123 | 0.006 / 0.006 | 0.146 (0.04–0.24) | 42 |
 | Sliced Wasserstein | 0.059 | 0.013 / 0.013 | 0.061 (0.03–0.08) | 46 |
 | Uncovered NO / SE | 0.68 / 0.73 | 0.13–0.15 / 0.12 | 0.71 / 0.72 | 29 / 58 |
-| JSD, k=8 | 0.190 | 0.01 | 0.242 (0.05–0.40) | 29 |
+| JSD, k=8 | 0.190 | 0.014 / 0.009 | 0.242 (0.05–0.40) | 29 |
 
 Reading:
 
@@ -303,8 +315,9 @@ by an arbitrary straight line.
 
 All 15 863 tiles, 0 failed, on ds01 (Slurm, 16 workers, 649.9 min end to end:
 aggregate 9.3 h at ~26 tiles/min, merge 10 min, compare 73 min). 873 377 cells were
-merged; the water filter dropped 184 861 of them, and 5 170 had their centre outside
-the area, leaving **680 035 cells (NO 288 264, SE 391 771)**.
+merged and 3 311 dropped for having fewer than 2 500 valid pixels. Of the remaining
+870 066, the water filter dropped 184 861 and 5 170 had their centre outside the area,
+leaving **680 035 cells (NO 288 264, SE 391 771)**.
 
 | Statistic | NO vs SE | Halves of one country (NO / SE) | Pooled line splits: median (range) | Percentile of NO vs SE: pooled / within NO / within SE |
 |---|---|---|---|---|
@@ -313,7 +326,7 @@ the area, leaving **680 035 cells (NO 288 264, SE 391 771)**.
 | Energy distance | 0.115 | 0.011 / 0.002 | 0.146 (0.04–0.26) | 38 / 100 / 17 |
 | Sliced Wasserstein | 0.053 | 0.017 / 0.007 | 0.059 (0.03–0.08) | 33 / 96 / 17 |
 | Uncovered NO / SE | 0.67 / 0.73 | 0.08–0.10 / 0.05–0.07 | 0.76 / 0.75 | 29–42 / 21–42 / 29–33 |
-| JSD, k=8 (95% CI) | 0.176 (0.13–0.23) | 0.006 / 0.008 | 0.243 (0.03–0.40) | 33 / 100 / 12 |
+| JSD, k=8 (95% CI) | 0.176 (0.13–0.23) | 0.014 / 0.007 | 0.243 (0.03–0.40) | 33 / 100 / 12 |
 
 Reading:
 
